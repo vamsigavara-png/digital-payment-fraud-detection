@@ -1,0 +1,62 @@
+{
+  "n_transactions": 918617,
+  "n_fraud": 4006,
+  "fraud_rate": 0.004360903401526425,
+  "n_flagged": 3990,
+  "caught": 3990,
+  "false_alerts": 0,
+  "total_volume": 155109869975.8299,
+  "fraud_exposure": 6323046618.154373,
+  "exposure_caught": 6302246355.591873,
+  "by_type": [
+    {
+      "type": "CASH_IN",
+      "transactions": 204069,
+      "fraud": 0,
+      "flagged": 0,
+      "volume": 34438733824.0
+    },
+    {
+      "type": "CASH_OUT",
+      "transactions": 310302,
+      "fraud": 2003,
+      "flagged": 1994,
+      "volume": 54180720640.0
+    },
+    {
+      "type": "DEBIT",
+      "transactions": 6588,
+      "fraud": 0,
+      "flagged": 0,
+      "volume": 33622956.0
+    },
+    {
+      "type": "PAYMENT",
+      "transactions": 317437,
+      "fraud": 0,
+      "flagged": 0,
+      "volume": 4416396288.0
+    },
+    {
+      "type": "TRANSFER",
+      "transactions": 80221,
+      "fraud": 2003,
+      "flagged": 1996,
+      "volume": 62040395776.0
+    }
+  ],
+  "fraud_by_hour": [
+    158,
+    164,
+    190,
+    176,
+    148,
+    198,
+    184,
+    152,
+    190,
+    140,
+    164,
+    160,
+    164,
+    1

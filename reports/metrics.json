@@ -1,0 +1,182 @@
+{
+  "meta": {
+    "model_name": "Random Forest",
+    "data_source": "PS_20174392719_1491204439457_log.csv",
+    "is_demo": false,
+    "trained_at": "2026-12-07T09:28:44+00:00",
+    "n_rows": 6362620,
+    "fraud_rate": 0.001290820448180152,
+    "split": {
+      "train_max_step": 323.0,
+      "val_max_step": 378.0,
+      "train": {
+        "rows": 4463587,
+        "fraud": 3643
+      },
+      "val": {
+        "rows": 980416,
+        "fraud": 564
+      },
+      "test": {
+        "rows": 918617,
+        "fraud": 4006
+      }
+    },
+    "train_legit_kept": 200000,
+    "threshold": 1.0,
+    "risk_cutoffs": {
+      "high_min": 1.0,
+      "medium_min": 0.25
+    },
+    "engineered_features": [
+      "hour",
+      "is_night",
+      "log_amount",
+      "err_orig",
+      "err_dest",
+      "err_orig_nonzero",
+      "err_dest_nonzero",
+      "amount_to_balance",
+      "orig_emptied",
+      "dest_old_zero",
+      "dest_new_zero",
+      "dest_is_merchant",
+      "orig_prior_txn",
+      "dest_prior_txn",
+      "amount_zscore"
+    ],
+    "types": [
+      "CASH_IN",
+      "CASH_OUT",
+      "DEBIT",
+      "PAYMENT",
+      "TRANSFER"
+    ]
+  },
+  "models": {
+    "Logistic Regression": {
+      "val": {
+        "roc_auc": 0.9999975046890133,
+        "pr_auc": 0.9956634973326183,
+        "precision": 0.9471890971039182,
+        "recall": 0.9858156028368794,
+        "f1": 0.9661164205039096,
+        "brier": 0.0015132234612129168,
+        "threshold": 0.9781517771270191,
+        "tn": 979821,
+        "fp": 31,
+        "fn": 8,
+        "tp": 556
+      },
+      "test": {
+        "roc_auc": 0.9983983898896218,
+        "pr_auc": 0.9953814518059653,
+        "precision": 0.9951181911613566,
+        "recall": 0.9667998002995507,
+        "f1": 0.9807546214231451,
+        "brier": 0.0014657397721771174,
+        "threshold": 0.9781517771270191,
+        "tn": 914592,
+        "fp": 19,
+        "fn": 133,
+        "tp": 3873
+      }
+    },
+    "Random Forest": {
+      "val": {
+        "roc_auc": 1.0,
+        "pr_auc": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "brier": 4.436449808361619e-05,
+        "threshold": 0.78549455901895,
+        "tn": 979852,
+        "fp": 0,
+        "fn": 0,
+        "tp": 564
+      },
+      "test": {
+        "roc_auc": 0.999999977892601,
+        "pr_auc": 0.9999949909601897,
+        "precision": 1.0,
+        "recall": 0.9960059910134798,
+        "f1": 0.9979989994997499,
+        "brier": 3.992084080029253e-05,
+        "threshold": 0.78549455901895,
+        "tn": 914611,
+        "fp": 0,
+        "fn": 16,
+        "tp": 3990
+      }
+    },
+    "XGBoost": {
+      "val": {
+        "roc_auc": 1.0,
+        "pr_auc": 0.9999999999999999,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "brier": 1.0998332982126158e-05,
+        "threshold": 0.999578058719635,
+        "tn": 979852,
+        "fp": 0,
+        "fn": 0,
+        "tp": 564
+      },
+      "test": {
+        "roc_auc": 0.9999995960623356,
+        "pr_auc": 0.999923313484011,
+        "precision": 1.0,
+        "recall": 0.9930104842735896,
+        "f1": 0.9964929859719439,
+        "brier": 1.1050457942474168e-05,
+        "threshold": 0.999578058719635,
+        "tn": 914611,
+        "fp": 0,
+        "fn": 28,
+        "tp": 3978
+      }
+    },
+    "XGBoost + SMOTE": {
+      "val": {
+        "roc_auc": 1.0,
+        "pr_auc": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "brier": 9.501158274360932e-06,
+        "threshold": 0.9993894100189209,
+        "tn": 979852,
+        "fp": 0,
+        "fn": 0,
+        "tp": 564
+      },
+      "test": {
+        "roc_auc": 0.999999942138659,
+        "pr_auc": 0.9999871716327495,
+        "precision": 1.0,
+        "recall": 0.9920119820269596,
+        "f1": 0.9959899749373434,
+        "brier": 8.703912499186117e-06,
+        "threshold": 0.9993894100189209,
+        "tn": 914611,
+        "fp": 0,
+        "fn": 32,
+        "tp": 3974
+      }
+    },
+    "LightGBM": {
+      "val": {
+        "roc_auc": 1.0,
+        "pr_auc": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "brier": 2.9005219878018426e-05,
+        "threshold": 0.9981889514339093,
+        "tn": 979852,
+        "fp": 0,
+        "fn": 0,
+        "tp": 564
+  

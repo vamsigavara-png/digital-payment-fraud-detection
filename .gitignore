@@ -1,0 +1,8 @@
+# raw datasets are large / licensed: download them yourself (see README)
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+venv/
+.venv/
+__pycache_
