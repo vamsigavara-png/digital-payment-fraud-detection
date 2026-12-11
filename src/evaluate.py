@@ -68,4 +68,21 @@ def save_report_plots(curves, y_test, p_final, thr, final_name, out_dir):
 
     pred = (np.asarray(p_final) >= thr).astype(int)
     cm = confusion_matrix(y_test, pred, labels=[0, 1])
-    fig, ax = plt.subplots(1, 2, figsize=(11,
+    fig, ax = plt.subplots(1, 2, figsize=(11, 4.5))
+    ax[0].imshow(cm, cmap="Blues")
+    for (i, j), v in np.ndenumerate(cm):
+        ax[0].text(j, i, f"{v:,}", ha="center", va="center",
+                   color="white" if v > cm.max() / 2 else "black")
+    ax[0].set(xticks=[0, 1], yticks=[0, 1], xticklabels=["Pred: no", "Pred: yes"],
+              yticklabels=["Actual: no", "Actual: yes"],
+              title=f"Confusion matrix - {final_name}\n(threshold {thr:.3f}, test set)")
+    cal = calibration_points(y_test, p_final)
+    ax[1].plot(cal["predicted"], cal["observed"], marker="o", label="Calibrated model")
+    top = max(cal["predicted"] + cal["observed"] + [0.1])
+    ax[1].plot([0, top], [0, top], "--", color="grey", label="Perfect calibration")
+    ax[1].set(title="Calibration (test set)", xlabel="Predicted probability",
+              ylabel="Observed frequency")
+    ax[1].legend()
+    fig.tight_layout()
+    fig.savefig(out_dir / "confusion_calibration.png", dpi=150)
+    plt.close(fig)

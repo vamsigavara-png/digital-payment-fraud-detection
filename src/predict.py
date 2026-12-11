@@ -18,4 +18,10 @@ def score_dataframe(df, bundle, keep_columns=()):
     meta = bundle["meta"]
     p = bundle["model"].predict_proba_pos(X.drop(columns=["isFraud"], errors="ignore"))
     out = X.drop(columns=["isFraud"], errors="ignore").copy()
-    for c in ke
+    for c in keep_columns:
+        if c in df.columns:
+            out.insert(0, c, df[c].values)
+    out["fraud_probability"] = p.round(4)
+    out["risk_tier"] = assign_tier(p, meta["risk_cutoffs"])
+    out["flagged"] = (p >= meta["threshold"]).astype(int)
+    return out

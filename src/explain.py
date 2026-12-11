@@ -79,4 +79,35 @@ class ShapExplainer:
         Xf = self.deviation.transform(self.features.transform(X))
         return Xf, np.asarray(self.prep.transform(Xf), dtype=float)
 
-    def explain(self
+    def explain(self, X):
+        Xf, Xt = self._transform(X)
+        sv = self.explainer.shap_values(Xt) if self._linear else \
+            self.explainer.shap_values(Xt, check_additivity=False)
+        return pd.DataFrame(self._sign * _to_2d(sv), columns=self.names, index=X.index), Xf
+
+
+def _fmt(v):
+    v = float(v)
+    return f"{v:,.2f}" if abs(v) < 1000 and v != int(v) else f"{v:,.0f}"
+
+
+def local_factors(shap_row, feature_row, top=8):
+    order = shap_row.abs().sort_values(ascending=False).index[:top]
+    rows = []
+    for name in order:
+        contrib = float(shap_row[name])
+        value = _fmt(feature_row[name]) if name in feature_row.index else "yes"
+        text = None
+        if contrib > 0 and name in RISK_TEXT and name in feature_row.index:
+            label, check = RISK_TEXT[name]
+            text = label if check(float(feature_row[name])) else None
+        rows.append({"feature": name, "label": pretty_feature(name), "value": value,
+                     "contribution": contrib, "text": text})
+    return pd.DataFrame(rows)
+
+
+def global_importance(explainer, sample):
+    sv, _ = explainer.explain(sample)
+    imp = sv.abs().mean().sort_values(ascending=False)
+    return pd.DataFrame({"feature": imp.index, "label": [pretty_feature(n) for n in imp.index],
+                         "mean_abs_shap": imp.values})

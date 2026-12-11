@@ -307,4 +307,102 @@ def page_anomaly():
     novel = df[(df["flagged"] == 0)].sort_values("anomaly_score", ascending=False).head(25)
     st.dataframe(novel[["step", "type", "amount", "oldbalanceOrg", "newbalanceOrig", "oldbalanceDest",
                         "newbalanceDest", "anomaly_score", "fraud_probability", "class"]],
-       
+                 hide_index=True, width="stretch")
+    st.caption("Candidates for analyst review or for new features; the `class` column shows whether "
+               "they were actually fraud.")
+
+
+# ------------------------------------------------------------------------------- #
+def page_performance():
+    st.title("Model Performance")
+    rows = [{"Model": n, "PR-AUC": r["test"]["pr_auc"], "ROC-AUC": r["test"]["roc_auc"],
+             "Precision": r["test"]["precision"], "Recall": r["test"]["recall"], "F1": r["test"]["f1"],
+             "False alerts": r["test"]["fp"], "Frauds caught": r["test"]["tp"],
+             "Frauds missed": r["test"]["fn"]} for n, r in metrics["models"].items()]
+    table = pd.DataFrame(rows).sort_values("PR-AUC", ascending=False)
+    st.subheader("Model comparison (test period)")
+    st.dataframe(table.style.format({c: "{:.3f}" for c in ["PR-AUC", "ROC-AUC", "Precision", "Recall",
+                                                           "F1"]}).highlight_max(
+        subset=["PR-AUC", "F1"], color="#cfe8d5"), hide_index=True, width="stretch")
+    st.caption(f"Selected: **{meta['model_name']}** (best supervised PR-AUC on the validation period). "
+               "Each model's threshold was tuned for F1 on validation data, not on the test set. "
+               "Split is chronological: "
+               f"train steps ≤ {meta['split']['train_max_step']:.0f}, validate ≤ "
+               f"{meta['split']['val_max_step']:.0f}, test after.")
+
+    a, b = st.columns(2)
+    fig, fig2 = go.Figure(), go.Figure()
+    for name, c in curves["curves"].items():
+        fig.add_scatter(x=c["pr"]["recall"], y=c["pr"]["precision"], mode="lines", name=name)
+        fig2.add_scatter(x=c["roc"]["fpr"], y=c["roc"]["tpr"], mode="lines", name=name)
+    fig.update_layout(title="Precision-recall curves", xaxis_title="Recall", yaxis_title="Precision")
+    fig2.add_scatter(x=[0, 1], y=[0, 1], mode="lines", line=dict(dash="dash", color="grey"),
+                     showlegend=False)
+    fig2.update_layout(title="ROC curves", xaxis_title="False positive rate",
+                       yaxis_title="True positive rate")
+    a.plotly_chart(fig, width="stretch")
+    b.plotly_chart(fig2, width="stretch")
+
+    f = metrics["final_test"]
+    a, b = st.columns(2)
+    cm = np.array([[f["tn"], f["fp"]], [f["fn"], f["tp"]]])
+    fig = px.imshow(cm, text_auto=",", x=["Predicted legit", "Predicted fraud"],
+                    y=["Actual legit", "Actual fraud"], color_continuous_scale="Blues",
+                    title=f"Confusion matrix - {meta['model_name']} (calibrated)")
+    fig.update_layout(coloraxis_showscale=False)
+    a.plotly_chart(fig, width="stretch")
+    imp = get_global_importance(_MTIME).head(12).iloc[::-1]
+    fig = px.bar(imp, x="mean_abs_shap", y="label", orientation="h",
+                 labels={"mean_abs_shap": "Mean |SHAP value|", "label": ""},
+                 title="What drives fraud scores (SHAP)")
+    b.plotly_chart(fig, width="stretch")
+    st.info(f"At the chosen threshold the model catches **{f['recall']:.1%}** of fraud with "
+            f"**{f['precision']:.1%}** alert precision: {f['fp']:,} false alerts vs {f['tp']:,} real "
+            "frauds found. Lowering the threshold catches more fraud but adds review workload.")
+
+
+# ------------------------------------------------------------------------------- #
+def page_batch():
+    st.title("Batch Detection")
+    st.write("Upload a CSV of transactions. Required columns: "
+             f"`{', '.join(REQUIRED)}`. If `nameOrig` and `nameDest` are present, merchant status and "
+             "transaction-frequency features are computed from them; otherwise optional columns "
+             "`dest_is_merchant`, `orig_prior_txn`, `dest_prior_txn` are used (default 0).")
+    st.download_button("Download a sample input file",
+                       sample_df[BASE_COLUMNS].sample(200, random_state=3).to_csv(index=False),
+                       "sample_transactions.csv", "text/csv")
+    up = st.file_uploader("Transactions CSV", type=["csv"])
+    if up is None:
+        return
+    try:
+        raw = pd.read_csv(up)
+        if len(raw) > 500_000:
+            st.error("Please upload at most 500,000 rows.")
+            return
+        keep = [c for c in ["nameOrig", "nameDest"] if c in raw.columns]
+        out = score_dataframe(raw, bundle, keep_columns=keep)
+    except Exception as e:
+        st.error(f"Could not score this file: {e}")
+        return
+    flagged = out[out["flagged"] == 1].sort_values("fraud_probability", ascending=False)
+    st.success(f"Screened {len(out):,} transactions.")
+    c = st.columns(4)
+    c[0].metric("Flagged for review", f"{len(flagged):,}", f"{len(flagged) / len(out):.2%} of file",
+                delta_color="off", delta_arrow="off")
+    for col, t in zip(c[1:], ["High", "Medium", "Low"]):
+        col.metric(f"{t} risk", f"{int((out['risk_tier'] == t).sum()):,}")
+    if TARGET in raw.columns:
+        y = raw[TARGET].astype(int).values
+        tp = int(((out["flagged"].values == 1) & (y == 1)).sum())
+        st.caption(f"The file contains labels: {tp} of {int(y.sum())} actual frauds were flagged.")
+    st.dataframe(flagged.head(1000), hide_index=True, width="stretch")
+    d = st.columns(2)
+    d[0].download_button("Download flagged records (CSV)", flagged.to_csv(index=False),
+                         "flagged_transactions.csv", "text/csv", type="primary")
+    d[1].download_button("Download all scored transactions (CSV)", out.to_csv(index=False),
+                         "scored_transactions.csv", "text/csv")
+
+
+{"Overview": page_overview, "Transaction Screening": page_screening,
+ "Fraud Monitoring": page_monitoring, "Anomaly Analysis": page_anomaly,
+ "Model Performance": page_performance, "Batch Detection": page_batch}[page]()

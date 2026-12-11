@@ -40,4 +40,15 @@ def make_demo_data(n=300_000, seed=42, fraud_rate=0.006):
     new_o[look] = 0.0
     new_d[look] = old_d[look] + amount[look]
 
-  
+    dest_pool = rng.integers(10_000, 60_000, n)
+    name_dest = np.where(types == "PAYMENT", "M" + rng.integers(1_000_000, 9_999_999, n).astype(str),
+                         "C" + dest_pool.astype(str))
+    name_dest = np.where(f & (rng.random(n) < 0.6), "C" + rng.integers(900_000, 900_300, n).astype(str),
+                         name_dest)
+    return pd.DataFrame({
+        "step": step, "type": types, "amount": amount.round(2),
+        "nameOrig": "C" + rng.integers(100_000_000, 999_999_999, n).astype(str),
+        "oldbalanceOrg": old_o.round(2), "newbalanceOrig": new_o.round(2),
+        "nameDest": name_dest, "oldbalanceDest": old_d.round(2), "newbalanceDest": new_d.round(2),
+        "isFraud": fraud, "isFlaggedFraud": 0,
+    })

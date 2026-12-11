@@ -72,4 +72,25 @@ def prepare_transactions(df):
         out["dest_is_merchant"] = 0
     if {"nameOrig", "nameDest"} <= set(out.columns):
         order = np.argsort(out["step"].to_numpy(), kind="stable")
-        out["orig_prior_tx
+        out["orig_prior_txn"] = _prior_counts(out["nameOrig"].to_numpy(), order)
+        out["dest_prior_txn"] = _prior_counts(out["nameDest"].to_numpy(), order)
+    for c in HISTORY:
+        if c not in out.columns:
+            out[c] = 0
+    result = out[BASE_COLUMNS].copy()
+    result[NUMERIC[1:] + HISTORY] = result[NUMERIC[1:] + HISTORY].astype("float32")
+    if TARGET in out.columns:
+        result[TARGET] = out[TARGET].astype(int).values
+    return result
+
+
+def split_by_time(df, train_frac=0.70, val_frac=0.15):
+    """Chronological split on `step`: train on the past, validate and test on the future.
+    A random split would let the model learn from transactions that happen AFTER the ones it is tested on."""
+    s_train = df["step"].quantile(train_frac)
+    s_val = df["step"].quantile(train_frac + val_frac)
+    parts = {"train": df[df["step"] <= s_train],
+             "val": df[(df["step"] > s_train) & (df["step"] <= s_val)],
+             "test": df[df["step"] > s_val]}
+    cutoffs = {"train_max_step": float(s_train), "val_max_step": float(s_val)}
+    return parts, cutoffs

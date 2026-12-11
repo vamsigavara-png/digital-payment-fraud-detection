@@ -133,4 +133,46 @@ def main():
     t["flagged"] = flagged.astype(int)
     isfraud = t[TARGET] == 1
     amt = t["amount"].astype(float)
-    by_type = t.groupby("type").agg(transactions=("amount", "si
+    by_type = t.groupby("type").agg(transactions=("amount", "size"), fraud=(TARGET, "sum"),
+                                    flagged=("flagged", "sum"), volume=("amount", "sum"))
+    hours = (t["step"] % 24).astype(int)
+    overview = {
+        "n_transactions": int(len(t)), "n_fraud": int(isfraud.sum()),
+        "fraud_rate": float(isfraud.mean()), "n_flagged": int(flagged.sum()),
+        "caught": int((flagged & isfraud).sum()), "false_alerts": int((flagged & ~isfraud).sum()),
+        "total_volume": float(amt.sum()), "fraud_exposure": float(amt[isfraud].sum()),
+        "exposure_caught": float(amt[flagged & isfraud].sum()),
+        "by_type": by_type.reset_index().to_dict("records"),
+        "fraud_by_hour": np.bincount(hours[isfraud], minlength=24).tolist(),
+        "flagged_by_hour": np.bincount(hours[flagged], minlength=24).tolist(),
+        "period": f"steps {int(te['step'].min())}-{int(te['step'].max())}",
+    }
+    (REPORTS_DIR / "overview.json").write_text(json.dumps(overview, indent=2))
+
+    cols = BASE_COLUMNS + [TARGET, "fraud_probability", "risk_tier", "flagged"]
+    interesting = t[flagged | isfraud]
+    if len(interesting) > 50_000:
+        interesting = interesting.sample(50_000, random_state=RANDOM_STATE)
+    interesting[cols].to_csv(REPORTS_DIR / "flagged_test.csv", index=False)
+
+    fr, lg = t[isfraud], t[~isfraud]
+    fr_s, lg_s = fr.sample(min(len(fr), 3000), random_state=1), lg.sample(min(len(lg), 15000), random_state=1)
+    sample = pd.concat([fr_s, lg_s])
+    sample["weight"] = np.where(sample[TARGET] == 1, len(fr) / max(len(fr_s), 1),
+                                len(lg) / max(len(lg_s), 1))
+    sample["anomaly_score"] = fitted[ISO_NAME].predict_proba(sample[BASE_COLUMNS])[:, 1].round(4)
+    sample[cols + ["anomaly_score", "weight"]].to_csv(REPORTS_DIR / "sample_test.csv", index=False)
+
+    lines = ["| Model | PR-AUC | ROC-AUC | Precision | Recall | F1 | False alerts |",
+             "|---|---|---|---|---|---|---|"]
+    for n, r in sorted(results.items(), key=lambda kv: -kv[1]["test"]["pr_auc"]):
+        m = r["test"]
+        lines.append(f"| {n} | {m['pr_auc']:.4f} | {m['roc_auc']:.4f} | {m['precision']:.4f} | "
+                     f"{m['recall']:.4f} | {m['f1']:.4f} | {m['fp']:,} |")
+    (REPORTS_DIR / "metrics.md").write_text("\n".join(lines) + "\n")
+    save_report_plots(curves, y_te, p_te_cal, thr, best, REPORTS_DIR)
+    print(f"\nSaved model to models/best_model.joblib and reports to reports/")
+
+
+if __name__ == "__main__":
+    main()

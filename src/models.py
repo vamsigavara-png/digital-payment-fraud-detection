@@ -76,4 +76,31 @@ def build_candidates(pos_weight):
         "XGBoost + SMOTE": make_pipeline(XGBClassifier(
             n_estimators=250, max_depth=5, learning_rate=0.1, subsample=0.8, colsample_bytree=0.8,
             eval_metric="aucpr", tree_method="hist", n_jobs=-1, random_state=RANDOM_STATE), smote=True),
-        "LightGBM": make
+        "LightGBM": make_pipeline(LGBMClassifier(
+            n_estimators=250, learning_rate=0.05, num_leaves=15, min_child_samples=100,
+            reg_lambda=5.0, subsample=0.8, subsample_freq=1, colsample_bytree=0.8,
+            scale_pos_weight=min(pos_weight, 20.0), verbose=-1, n_jobs=-1,
+            random_state=RANDOM_STATE)),
+        ISO_NAME: make_pipeline(IsolationScorer()),
+    }
+
+
+class CalibratedModel:
+    """Fitted pipeline + isotonic calibrator. Training uses down-sampled legitimate transactions and
+    class weights, so raw scores overstate fraud risk; the calibrator (fitted on the full-distribution
+    validation period) maps them back to realistic probabilities."""
+
+    def __init__(self, pipeline, calibrator, name):
+        self.pipeline, self.calibrator, self.name = pipeline, calibrator, name
+
+    def raw_score(self, X):
+        return self.pipeline.predict_proba(X)[:, 1]
+
+    def predict_proba_pos(self, X):
+        return np.clip(self.calibrator.predict(self.raw_score(X)), 0.0, 1.0)
+
+
+def assign_tier(p, cutoffs):
+    p = np.asarray(p)
+    return np.where(p >= cutoffs["high_min"], "High",
+                    np.where(p >= cutoffs["medium_min"], "Medium", "Low"))

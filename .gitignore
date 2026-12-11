@@ -5,4 +5,8 @@ data/processed/*
 !data/processed/.gitkeep
 venv/
 .venv/
-__pycache_
+__pycache__/
+*.pyc
+.DS_Store
+.ipynb_checkpoints/
+LINKEDIN_POST.md

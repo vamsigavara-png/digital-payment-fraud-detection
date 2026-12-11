@@ -143,4 +143,3 @@ digital-payment-fraud-detection/
 ## Tech stack
 
 Python, pandas, NumPy, scikit-learn, imbalanced-learn, XGBoost, LightGBM, SHAP, Plotly, Streamlit, Joblib.
-

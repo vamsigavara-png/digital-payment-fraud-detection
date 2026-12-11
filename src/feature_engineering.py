@@ -44,4 +44,19 @@ class TypeAmountDeviation(BaseEstimator, TransformerMixin):
 
     def fit(self, X, y=None):
         g = X.groupby("type")["log_amount"]
-        self.mean_, self.std_ = g.m
+        self.mean_, self.std_ = g.mean().to_dict(), g.std().fillna(1.0).replace(0, 1.0).to_dict()
+        self.global_mean_, self.global_std_ = float(X["log_amount"].mean()), float(X["log_amount"].std() or 1.0)
+        return self
+
+    def transform(self, X):
+        X = X.copy()
+        mu = X["type"].map(self.mean_).fillna(self.global_mean_)
+        sd = X["type"].map(self.std_).fillna(self.global_std_)
+        X["amount_zscore"] = ((X["log_amount"] - mu) / sd).clip(-6, 6)
+        return X
+
+
+ENGINEERED = ["hour", "is_night", "log_amount", "err_orig", "err_dest", "err_orig_nonzero",
+              "err_dest_nonzero", "amount_to_balance", "orig_emptied", "dest_old_zero",
+              "dest_new_zero", "dest_is_merchant", "orig_prior_txn", "dest_prior_txn",
+              "amount_zscore"]
