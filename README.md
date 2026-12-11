@@ -179,9 +179,8 @@ Digital-payment-fraud-detection/
 
 ## 👨‍💻 Author
 
-**Gavara Krishna Vamsi**
+**Gavara Krishna Vamsi*
 
-GitHub: https://github.com/nhimpineuate
 
 ## 📜 License
 
