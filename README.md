@@ -2,7 +2,7 @@
 
 A machine learning system that scores mobile-money transactions for fraud risk, explains why a transaction looks suspicious, and serves it all through an interactive **Streamlit** monitoring app. Transactions are *flagged for investigation*; the system never declares a customer fraudulent.
 
-**Live app:** https://digital-payment-fraud-detection.streamlit.app/
+**Live app:** https://vamsigavara-digital-payment-fraud-detection.streamlit.app/
 
 > Built during my Data Science internship at Codec Technologies.
 
